@@ -34,6 +34,7 @@
   let geocodingSuccess = false;
   let geocodingCoordinates = null;
   let addressValid = false;
+  let geocodedAddress = '';
 
   let showManualGeocode = false;
   let manualLatitude = '';
@@ -127,6 +128,19 @@
     setDefaultClasses(etablissementData.typeEtablissement);
   }
 
+  // Invalider le géocodage si l'adresse est modifiée manuellement
+  $: if (
+    addressValid &&
+    etablissementData.adresse.trim() !== geocodedAddress
+  ) {
+    addressValid = false;
+    geocodingSuccess = false;
+    geocodingCoordinates = null;
+    etablissementData.latitude = null;
+    etablissementData.longitude = null;
+    geocodingStatus = '';
+  }
+
   // Navigation entre étapes
   function nextStep() {
     errorMessage = '';
@@ -177,10 +191,21 @@
         return true;
 
       case 2:
-        if (!etablissementData.adresse) {
-          errorMessage = 'Veuillez saisir l\'adresse de l\'établissement';
+        if (!etablissementData.adresse?.trim()) {
+          errorMessage = 'Veuillez renseigner l\'adresse de l\'établissement.';
           return false;
         }
+
+        if (
+          !addressValid ||
+          !geocodingCoordinates ||
+          etablissementData.latitude === null ||
+          etablissementData.longitude === null
+        ) {
+          errorMessage = 'Adresse non géocodée. Veuillez sélectionner une adresse valide ou geocoder manuellement les coordonnées.';
+          return false;
+        }
+
         return true;
 
       case 3: {
@@ -252,6 +277,7 @@
     etablissementData.longitude = formattedLng;
     addressValid = true;
     geocodingSuccess = true;
+    geocodedAddress = address.trim();
     geocodingCoordinates = { lat: formattedLat, lng: formattedLng };
     geocodingStatus = `✅ Adresse géocodée: ${formatCoordinatesDisplay(formattedLat, formattedLng)}`;
     showManualGeocode = false;
@@ -266,6 +292,7 @@
     if (address) etablissementData.adresse = address;
     addressValid = true;
     geocodingSuccess = true;
+    geocodedAddress = address.trim();
     geocodingCoordinates = { lat: formattedLat, lng: formattedLng };
     geocodingStatus = `✅ Coordonnées trouvées: ${formatCoordinatesDisplay(formattedLat, formattedLng)}`;
     showManualGeocode = false;
@@ -282,6 +309,7 @@
     manualLatitude = '';
     manualLongitude = '';
     manualGeocodeError = '';
+    geocodedAddress = '';
   }
 
   function openManualGeocode() {
@@ -305,6 +333,7 @@
     etablissementData.longitude = result.lng;
     addressValid = true;
     geocodingSuccess = true;
+    geocodedAddress = etablissementData.adresse.trim();
     geocodingCoordinates = { lat: result.lat, lng: result.lng };
     geocodingStatus = `✅ Coordonnées saisies manuellement: ${formatCoordinatesDisplay(result.lat, result.lng)}`;
     manualGeocodeError = '';
@@ -333,6 +362,7 @@
         etablissementData.longitude = formattedLng;
         addressValid = true;
         geocodingSuccess = true;
+        geocodedAddress = etablissementData.adresse.trim();
         geocodingCoordinates = { lat: formattedLat, lng: formattedLng };
         geocodingStatus = `✅ Coordonnées trouvées: ${formatCoordinatesDisplay(formattedLat, formattedLng)}`;
         if (result.display_name) etablissementData.adresse = result.display_name;
@@ -367,6 +397,7 @@
             etablissementData.longitude = formattedLng;
             addressValid = true;
             geocodingSuccess = true;
+            geocodedAddress = etablissementData.adresse.trim();
             geocodingCoordinates = { lat: formattedLat, lng: formattedLng };
             geocodingStatus = `✅ Position trouvée: ${formatCoordinatesDisplay(formattedLat, formattedLng)}`;
             showManualGeocode = false;
